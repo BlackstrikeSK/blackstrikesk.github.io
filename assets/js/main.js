@@ -15,9 +15,50 @@
     btn.addEventListener("click", function () { copyText(btn.getAttribute("data-copy"), btn); });
   });
 
-  document.querySelectorAll(".prose pre").forEach(function (pre) {
+  // Stable pseudo-random numbers from a string, so tape lands the same way on every visit.
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function tape(el, seed, layouts, prev) {
+    var h = hash(seed);
+    var layout = h % layouts;
+    if (layout === prev) layout = (layout + 1 + ((h >>> 8) % (layouts - 1))) % layouts;
+    el.setAttribute("data-tape", layout);
+    el.style.setProperty("--j1", ((h >>> 4) % 13 - 6) + "deg");
+    el.style.setProperty("--j2", ((h >>> 12) % 13 - 6) + "deg");
+    el.style.setProperty("--x", (22 + (h >>> 20) % 57) + "%");
+    return layout;
+  }
+
+  // A paragraph holding just an image (optionally followed by an *italic* line)
+  // becomes a taped-in photo; the italic line becomes a scribbled margin note.
+  var lastTape = -1;
+  document.querySelectorAll(".prose p > img").forEach(function (img) {
+    var p = img.parentNode;
+    var parts = Array.prototype.filter.call(p.childNodes, function (n) {
+      return !(n.nodeType === 3 && !n.textContent.trim()) && n.nodeName !== "BR";
+    });
+    if (parts[0] !== img || parts.length > 2) return;
+    if (parts.length === 2 && parts[1].nodeName !== "EM") return;
+    var fig = document.createElement("figure");
+    fig.className = "photo";
+    lastTape = tape(fig, img.getAttribute("src") || "", 4, lastTape);
+    fig.appendChild(img);
+    if (parts[1]) {
+      var cap = document.createElement("figcaption");
+      cap.className = "doodle";
+      while (parts[1].firstChild) cap.appendChild(parts[1].firstChild);
+      fig.appendChild(cap);
+    }
+    p.parentNode.replaceChild(fig, p);
+  });
+
+  document.querySelectorAll(".prose pre").forEach(function (pre, i) {
     var wrap = document.createElement("div");
     wrap.className = "code-wrap";
+    tape(wrap, i + ":" + pre.textContent.slice(0, 80), 1, -1);
     pre.parentNode.insertBefore(wrap, pre);
     wrap.appendChild(pre);
     var btn = document.createElement("button");

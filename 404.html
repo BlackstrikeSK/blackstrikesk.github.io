@@ -3,7 +3,10 @@ layout: default
 title: Page not found
 permalink: /404.html
 ---
-<section class="intro">
-  <h1>Page not found</h1>
-  <p>That address doesn't match any write-up. Try the <a href="{{ '/archive/' | relative_url }}">archive</a>.</p>
+<section class="lost">
+  {% include ghost.svg %}
+  <div>
+    <h1>This sample escaped</h1>
+    <p>There's no write-up at this address. Everything caught so far is in the <a href="{{ '/archive/' | relative_url }}">archive</a>.</p>
+  </div>
 </section>
